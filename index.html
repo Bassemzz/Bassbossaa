@@ -27,7 +27,10 @@ figure:first-child img{object-position:50% 70%}
 .when{border-block:1px solid currentColor;padding:12px 0;margin:18px 0}
 #no,.color #no{opacity:.35;cursor:not-allowed;background:#999;color:#222;margin-left:8px}
 #yes,#no{vertical-align:middle}#no{padding-block:6px}
-#say{min-height:2em;font-style:italic}
+#yes,#no{transition:transform .25s}#no{position:relative}#yes{position:relative;z-index:2}
+#count{font-style:italic}.timer{display:flex;justify-content:center;gap:8px;margin-bottom:10px;font-style:normal;font-size:.75rem}.timer>span{width:68px;border:1px solid #f0c77e66;border-radius:12px;padding:6px 0}.timer b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums;color:#f0c77e}
+.bit{position:fixed;top:-20px;pointer-events:none;animation:fall 2.8s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+#say{margin-top:52px;min-height:2em;font-style:italic}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body><main>
 
@@ -49,6 +52,7 @@ figure:first-child img{object-position:50% 70%}
 <h1>The BF/GF Game Show</h1>
 <p>Chapter 1: The Blind Date<br>Chapter 2: How Well Do You Know Your BF/GF?<br>Chapter 3: Would You Rather</p>
 <div class="when">Friday, 4 December · FaceTime<br><strong>6 PM Alexandria · 7 PM Riyadh</strong></div>
+<p id="count"></p>
 <button id="yes">Accept</button> <button id="no" aria-disabled="true">Reject</button>
 <p id="say" aria-live="polite"></p></section>
 
@@ -77,12 +81,31 @@ $('next').onclick=tune;
 a.onended=()=>{if(state==='old')tune()};
 const lines=['No lesson learnt?','Again?','PRESS ACCEPT','hehehe JK'];
 let n=0, typer;
+let dodges=0;
 const say=()=>{
+  dodges++;
+  const side=dodges%2?1:-1;
+  $('no').style.transform=`translate(${side*28}px,${side>0?44:14}px) rotate(${side*8}deg)`;
+  $('yes').style.transform=`scale(${Math.min(1+dodges*.07,1.35)})`;
   const t=lines[n++%lines.length]; let i=0;
   clearInterval(typer);$('say').textContent='';
   typer=setInterval(()=>{$('say').textContent=t.slice(0,++i);if(i>=t.length)clearInterval(typer)},60);
 };
 $('no').onclick=say;
 $('no').onpointerenter=e=>{if(e.pointerType==='mouse')say()};
-$('yes').onclick=()=>show('done');
+const when=Date.UTC(2026,11,4,16);
+function count(){
+  const t=Math.max(0,Math.floor((when-Date.now())/1000));
+  const v=[Math.floor(t/86400),Math.floor(t/3600)%24,Math.floor(t/60)%60,t%60];
+  $('count').innerHTML=t?'<span class="timer">'+['Days','Hours','Min','Sec'].map((l,i)=>`<span><b>${String(v[i]).padStart(2,'0')}</b>${l}</span>`).join('')+'</span>Until I get you all to myself virtually again, for now.':"It's time. I'm waiting.";
+}
+count();setInterval(count,1000);
+$('yes').onclick=()=>{
+  show('done');
+  for(let i=0;i<40;i++){
+    const h=document.createElement('span');h.className='bit';h.textContent='❤';
+    h.style.cssText=`left:${Math.random()*95}vw;color:${i%2?'#f0c77e':'#e8798a'};animation-delay:${Math.random()}s`;
+    document.body.append(h);setTimeout(()=>h.remove(),4000);
+  }
+};
 </script></body></html>

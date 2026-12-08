@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Two Fridays</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Caveat:wght@500;700&family=DM+Sans:wght@400;500&display=swap">
+<style>
+/* Layout: a swipeable album. Top bar (name + music), full-width snap slides, bottom bar (arrows + dots). */
+:root {
+  --bg: #1a050e;
+  --ink: #ffe8ee;
+  --muted: #d7a2b4;
+  --rose: #ff7aa6;
+  --neon: #ffd3e0;
+  --amber: #ffc89a;
+  --paper: #fff3ee;
+  --paper-ink: #4a1a28;
+  --line: rgba(255, 150, 180, .3);
+  --f-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --f-hand: "Caveat", "Segoe Print", cursive;
+  --f-body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gut-l: max(16px, env(safe-area-inset-left, 0px));
+  --gut-r: max(16px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); height: 100%; }
+body {
+  margin: 0; height: 100%;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(900px 520px at 12% -4%, rgba(255, 100, 150, .26), transparent 62%),
+    radial-gradient(760px 600px at 100% 40%, rgba(255, 160, 110, .13), transparent 62%),
+    radial-gradient(900px 700px at 0% 100%, rgba(255, 90, 140, .16), transparent 65%),
+    linear-gradient(180deg, #1a050e 0%, #2a0817 50%, #1a050e 100%);
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--f-body);
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; }
+
+.hearts { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.h { position: absolute; top: 100%; left: calc(var(--x) * 1%); width: var(--s); height: var(--s);
+  color: var(--rose); opacity: var(--o); animation: rise var(--d) linear var(--delay) infinite; }
+.h svg { width: 100%; height: 100%; display: block; fill: currentColor; }
+@keyframes rise { to { transform: translateY(-125vh) rotate(24deg); } }
+
+/* bars */
+.top, .bottom { position: relative; z-index: 2; flex: none; display: flex; align-items: center; gap: .8rem;
+  padding: .7rem var(--gut-r) .7rem var(--gut-l); }
+.brand { font-family: var(--f-display); font-style: italic; font-size: 1.15rem; color: var(--neon); margin-right: auto; white-space: nowrap; }
+#floral { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.veil { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 62% at 50% 50%, rgba(26, 5, 14, .74), rgba(26, 5, 14, .3) 72%, rgba(26, 5, 14, .06)); }
+
+.bottom { justify-content: space-between; }
+.nav { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 120, 160, .12); cursor: pointer; font-size: 1.3rem; line-height: 1; }
+.nav:disabled { opacity: .3; cursor: default; }
+.dots { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; min-width: 0; }
+.dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 0; background: rgba(255, 170, 195, .3); cursor: pointer; }
+.dot.on { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+
+/* album */
+.album { position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.album::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: .5rem var(--gut-r) .5rem var(--gut-l); }
+.slide > * { min-width: 0; max-width: 100%; }
+
+.neon { font-family: var(--f-display); font-style: italic; font-weight: 400; color: var(--neon);
+  text-shadow: 0 0 4px rgba(255, 220, 230, .9), 0 0 18px rgba(255, 90, 140, .85), 0 0 48px rgba(255, 60, 120, .55), 0 0 90px rgba(255, 60, 120, .35); }
+.eyebrow { font-size: .78rem; letter-spacing: .26em; text-transform: uppercase; color: var(--muted); margin: 0 0 1rem; }
+.when { display: inline-block; font-size: .78rem; letter-spacing: .26em; text-transform: uppercase; color: var(--amber); padding: .35rem .9rem; border: 1px solid var(--line); border-radius: 999px; }
+
+.cover h1 { margin: 0; font-size: clamp(3.4rem, 14vw, 8rem); line-height: .95; text-wrap: balance; }
+.cover .dates { margin: 1.4rem 0 2rem; display: flex; gap: .9rem 1.2rem; justify-content: center; align-items: center; flex-wrap: wrap; font-family: var(--f-display); font-size: clamp(1.05rem, 3.4vw, 1.4rem); }
+.cover .dates svg { width: 18px; height: 18px; fill: var(--rose); }
+.cta { display: inline-flex; align-items: center; gap: .6rem; padding: .85rem 1.6rem; border-radius: 999px; border: 0; cursor: pointer;
+  background: linear-gradient(135deg, #ff7aa6, #ff5f8f); color: #2a0614; font-weight: 500; letter-spacing: .02em; box-shadow: 0 0 30px rgba(255, 90, 140, .45); }
+.hint { margin: 1.1rem 0 0; font-size: .85rem; color: var(--muted); }
+.hint .arr { display: inline-block; animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateX(6px); } }
+
+.chapter h2 { margin: 1.1rem 0 .5rem; font-family: var(--f-display); font-weight: 400; font-size: clamp(2.4rem, 9vw, 4.4rem); line-height: 1.05; text-wrap: balance; }
+.chapter p { margin: 0 auto; color: var(--muted); max-width: 26rem; }
+.chapter .big-date { display: block; font-family: var(--f-display); font-weight: 300; font-size: clamp(1.4rem, 5vw, 2.2rem); letter-spacing: .02em; margin-bottom: .1rem; }
+.chapter h2 .neon { display: block; font-size: clamp(2.8rem, 11vw, 5.6rem); }
+
+figure { margin: 0; }
+.cap { display: block; margin-top: .7rem; font-family: var(--f-hand); font-weight: 500; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.1; color: var(--neon); text-shadow: 0 0 16px rgba(255, 90, 140, .5); }
+
+.polaroid { width: min(90vw, 600px, calc((100dvh - 240px) * var(--k, 1.2))); background: var(--paper); padding: .8rem .8rem 3.3rem; border-radius: 3px; position: relative;
+  transform: rotate(var(--rot, -1.5deg)); box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 34px rgba(255, 110, 150, .16); }
+.polaroid::before { content: ""; position: absolute; top: -13px; left: 50%; width: 90px; height: 26px; margin-left: -45px; background: rgba(255, 150, 180, .55); transform: rotate(-3deg); border-radius: 2px; }
+.polaroid .ph { aspect-ratio: var(--ar, 3 / 2); overflow: hidden; background: #2a0f18; }
+.polaroid .ph img { width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); display: block; }
+.polaroid .cap { position: absolute; left: .6rem; right: .6rem; bottom: .7rem; margin: 0; color: var(--paper-ink); text-shadow: none; }
+
+.phone .frame { display: inline-block; border-radius: 30px; padding: 5px; background: linear-gradient(150deg, #3a1522, #0d0307);
+  border: 1px solid rgba(255, 170, 195, .35); box-shadow: 0 18px 40px rgba(0, 0, 0, .55), 0 0 40px rgba(255, 90, 140, .2); }
+.phone img, .phone video { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100dvh - 250px); min-height: 220px; border-radius: 25px; background: #000; }
+
+.end svg { width: 40px; height: 40px; fill: var(--rose); filter: drop-shadow(0 0 14px rgba(255, 80, 130, .8)); animation: beat 1.6s ease-in-out infinite; }
+.end h2 { margin: 1rem 0 .3rem; font-size: clamp(2.6rem, 11vw, 5rem); line-height: 1.05; text-wrap: balance; }
+.end .until { margin: 0 0 1.4rem; font-family: var(--f-display); font-style: italic; font-size: clamp(1.3rem, 5vw, 2rem); color: var(--ink); }
+.end .love { margin: 0 0 2rem; font-size: clamp(2rem, 8vw, 3.4rem); line-height: 1.1; }
+.ghost { padding: .7rem 1.3rem; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 120, 160, .12); cursor: pointer; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.3); } 30% { transform: scale(1); } 45% { transform: scale(1.2); } }
+
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .h { animation: none; top: calc(var(--t) * 1%); }
+  .end svg, .hint .arr { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21.2C5.4 15.9 2 12.6 2 8.6 2 5.7 4.2 3.5 7 3.5c1.9 0 3.8 1 5 2.8 1.2-1.8 3.1-2.8 5-2.8 2.8 0 5 2.2 5 5.1 0 4-3.4 7.3-10 12.6z"/></symbol>
+</svg>
+<canvas id="floral" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+
+<header class="top">
+  <span class="brand">Two Fridays</span>
+</header>
+
+<main class="album" id="album" role="region" aria-roledescription="carousel" aria-label="Two Fridays photo album" tabindex="0">
+
+  <section class="slide cover" aria-label="Cover">
+    <div>
+      <p class="eyebrow">Two dates, fourteen days apart</p>
+      <h1 class="neon">Two Fridays</h1>
+      <p class="dates"><span>20 November</span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg><span>4 December</span></p>
+      <button class="cta" id="open" type="button">Open the album</button>
+      <p class="hint">Swipe to turn the pages <span class="arr">→</span></p>
+    </div>
+  </section>
+
+  <section class="slide chapter" aria-label="20 November">
+    <div>
+      <span class="when">Friday · 20.11</span>
+      <h2>The First Date</h2>
+      <p>Side by side across the screen, and a lot of laughing.</p>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Photo 1">
+    <figure class="polaroid" style="--k:1.35;--rot:-1.6deg">
+      <div class="ph"><img src="img/d1.jpg" width="1300" height="867" alt="The two of them side by side in dark sweaters, one giving a thumbs up"></div>
+      <figcaption class="cap">Side by side</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide phone" aria-label="Video">
+    <figure>
+      <span class="frame"><video id="vid" controls playsinline preload="metadata" poster="img/poster.jpg" src="video/moment.mp4"></video></span>
+      <figcaption class="cap">Press play</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" aria-label="Photo 2">
+    <figure class="polaroid" style="--k:.8;--ar:4 / 5;--pos:50% 88%;--rot:1.8deg">
+      <div class="ph"><img src="img/d2.jpg" width="734" height="1600" alt="Close, blurry candid of her looking down"></div>
+      <figcaption class="cap">I'm Falling</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" aria-label="Photo 3">
+    <figure class="polaroid" style="--k:.8;--ar:4 / 5;--pos:50% 30%;--rot:-2deg">
+      <div class="ph"><img src="img/f20.jpg" width="384" height="848" alt="Him laughing out loud on the call"></div>
+      <figcaption class="cap">Obsessed with Roro</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide" aria-label="Photo 4">
+    <figure class="polaroid" style="--k:.8;--ar:4 / 5;--pos:50% 30%;--rot:1.5deg">
+      <div class="ph"><img src="img/f120.jpg" width="384" height="848" alt="Him laughing with his head tilted back"></div>
+      <figcaption class="cap">All alone with you</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide chapter" aria-label="4 December">
+    <div>
+      <span class="when">Friday · 4.12</span>
+      <h2><span class="big-date">4th December</span><span class="neon">The Confession</span></h2>
+      <p>The night it was finally said out loud.</p>
+    </div>
+  </section>
+
+  <section class="slide phone" aria-label="Photo 5">
+    <figure>
+      <span class="frame"><img src="img/n1.jpg" width="736" height="1600" alt="FaceTime screenshot, laughing with a hand over her eyes"></span>
+      <figcaption class="cap">Laughing it off</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide phone" aria-label="Photo 6">
+    <figure>
+      <span class="frame"><img src="img/n2.jpg" width="736" height="1600" alt="FaceTime screenshot, a soft smile to the camera"></span>
+      <figcaption class="cap">That smile</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide phone" aria-label="Photo 7">
+    <figure>
+      <span class="frame"><img src="img/n3.jpg" width="738" height="1600" alt="FaceTime screenshot, a big smile against a leafy wall"></span>
+      <figcaption class="cap">Smiling back</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide phone" aria-label="Photo 8">
+    <figure>
+      <span class="frame"><img src="img/n4.jpg" width="900" height="1600" alt="Neon sign reading Vanilla Essence, Binkasem x Namo, with the word Friday"></span>
+      <figcaption class="cap">Vanilla Essence</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide end" aria-label="The end">
+    <div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#heart"/></svg>
+      <h2 class="neon">Till Next Time,</h2>
+      <p class="until">Until I Really See You.</p>
+      <p class="love neon">I Love You.</p>
+      <button class="ghost" id="again" type="button">Back to the start</button>
+    </div>
+  </section>
+</main>
+
+<footer class="bottom">
+  <button class="nav" id="prev" type="button" aria-label="Previous page">‹</button>
+  <div class="dots" id="dots"></div>
+  <button class="nav" id="next" type="button" aria-label="Next page">›</button>
+</footer>
+
+<audio id="song" src="audio/Married_Life_from_Up_-_Michael_Giacchino_Cover_by_Jacobs_Piano.mp3" autoplay loop preload="auto"></audio>
+
+<script>
+(function () {
+  var RM = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* floral background, drawn once and redrawn on resize */
+  var cv = $("floral"), cx = cv.getContext("2d");
+  var PAL = [["#8e1243", "#ff8fb3"], ["#b32d63", "#ffc4d6"], ["#6f0f33", "#ff6d9a"], ["#d4547f", "#fff0f4"], ["#a3224f", "#ffa9c4"]];
+  function seed(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function leaf(x, y, len, ang) {
+    cx.save(); cx.translate(x, y); cx.rotate(ang);
+    var g = cx.createLinearGradient(0, 0, len, 0); g.addColorStop(0, "#1c4632"); g.addColorStop(1, "#548f68");
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, 0);
+    cx.quadraticCurveTo(len * 0.5, -len * 0.38, len, 0); cx.quadraticCurveTo(len * 0.5, len * 0.38, 0, 0); cx.fill();
+    cx.strokeStyle = "rgba(210,245,220,.25)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(len * 0.05, 0); cx.lineTo(len * 0.9, 0); cx.stroke();
+    cx.restore();
+  }
+  function bloom(x, y, r, pal, rand) {
+    for (var L = 0; L < 3; L++) {
+      var rr = r * (1 - L * 0.27), n = 6 + L, off = rand() * 6.28;
+      for (var i = 0; i < n; i++) {
+        cx.save(); cx.translate(x, y); cx.rotate(off + i * 6.2832 / n);
+        var g = cx.createRadialGradient(0, 0, 0, 0, 0, rr);
+        g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
+        cx.fillStyle = g; cx.beginPath(); cx.ellipse(rr * 0.55, 0, rr * 0.48, rr * 0.3, 0, 0, 6.2832); cx.fill();
+        cx.strokeStyle = "rgba(255,255,255,.12)"; cx.lineWidth = 1; cx.stroke();
+        cx.restore();
+      }
+    }
+    cx.fillStyle = "#ffcf8a"; cx.beginPath(); cx.arc(x, y, r * 0.09, 0, 6.2832); cx.fill();
+    cx.fillStyle = "rgba(255,225,170,.85)";
+    for (var j = 0; j < 8; j++) { var a = j * 0.785 + rand(); cx.beginPath(); cx.arc(x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.15, Math.max(1, r * 0.025), 0, 6.2832); cx.fill(); }
+  }
+  function drawFloral() {
+    var w = window.innerWidth, h = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    var rand = seed(11), s = Math.max(0.6, Math.min(1.4, Math.min(w, h) / 700));
+    var N = Math.max(16, Math.min(60, Math.round(w * h / 20000))), items = [];
+    while (items.length < N) {
+      var x = rand() * w, y = rand() * h, dx = (x / w - 0.5) * 2, dy = (y / h - 0.5) * 2;
+      var d = Math.min(1, Math.sqrt(dx * dx + dy * dy) / 1.2);
+      if (rand() < 0.2 + 0.8 * d) {
+        var t = rand(), k = t < 0.2 ? 0 : (t < 0.6 ? 1 : 2);
+        var base = [70, 36, 16][k], span = [70, 34, 16][k];
+        items.push({ x: x, y: y, k: k, r: (base + rand() * span) * s, p: PAL[Math.floor(rand() * PAL.length)] });
+      }
+    }
+    var blur = [4, 1.5, 0], alpha = [0.6, 0.85, 0.95], canBlur = "filter" in cx;
+    for (var k = 0; k < 3; k++) {
+      var grp = items.filter(function (it) { return it.k === k; });
+      cx.globalAlpha = alpha[k]; if (canBlur) cx.filter = blur[k] ? "blur(" + blur[k] + "px)" : "none";
+      grp.forEach(function (it) { for (var j = 0; j < 3; j++) leaf(it.x, it.y, it.r * (1.3 + rand() * 0.6), rand() * 6.28); });
+      grp.forEach(function (it) { bloom(it.x, it.y, it.r, it.p, rand); });
+    }
+    cx.globalAlpha = 1; if (canBlur) cx.filter = "none";
+  }
+  drawFloral();
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(drawFloral, 150); });
+
+  /* hearts */
+  var box = $("hearts");
+  for (var i = 0; i < 10; i++) {
+    var h = document.createElement("span");
+    h.className = "h";
+    h.style.cssText = "--x:" + (Math.random() * 96).toFixed(1) + ";--s:" + (10 + Math.random() * 20).toFixed(0) + "px;--o:" + (0.07 + Math.random() * 0.17).toFixed(2) +
+      ";--d:" + (20 + Math.random() * 22).toFixed(1) + "s;--delay:-" + (Math.random() * 40).toFixed(1) + "s;--t:" + (Math.random() * 95).toFixed(0);
+    h.innerHTML = '<svg viewBox="0 0 24 24"><use href="#heart"/></svg>';
+    box.appendChild(h);
+  }
+
+  /* album */
+  var album = $("album"), slides = Array.prototype.slice.call(album.querySelectorAll(".slide"));
+  var dotsBox = $("dots"), prev = $("prev"), next = $("next"), vid = $("vid"), idx = 0;
+  var dots = slides.map(function (_, n) {
+    var d = document.createElement("button");
+    d.type = "button"; d.className = "dot"; d.setAttribute("aria-label", "Go to page " + (n + 1));
+    d.addEventListener("click", function () { go(n); });
+    dotsBox.appendChild(d); return d;
+  });
+  function go(n) {
+    n = Math.max(0, Math.min(slides.length - 1, n));
+    album.scrollTo({ left: n * album.clientWidth, behavior: RM ? "auto" : "smooth" });
+  }
+  function show(n) {
+    idx = n;
+    dots.forEach(function (d, k) { d.classList.toggle("on", k === n); });
+    prev.disabled = n === 0; next.disabled = n === slides.length - 1;
+    if (vid && !vid.paused && !slides[n].contains(vid)) vid.pause();
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { if (e.isIntersecting) show(slides.indexOf(e.target)); });
+  }, { root: album, threshold: 0.6 });
+  slides.forEach(function (s) { io.observe(s); });
+  show(0);
+  prev.addEventListener("click", function () { go(idx - 1); });
+  next.addEventListener("click", function () { go(idx + 1); });
+  $("again").addEventListener("click", function () { go(0); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") go(idx + 1);
+    else if (e.key === "ArrowLeft") go(idx - 1);
+  });
+  window.addEventListener("resize", function () { album.scrollTo({ left: idx * album.clientWidth, behavior: "auto" }); });
+
+  /* music */
+  /* plays by itself; if the browser holds sound back, the first tap or key press starts it */
+  var song = $("song"), resume = false;
+  var evs = ["pointerup", "touchend", "click", "keydown"];
+  function unhook() { evs.forEach(function (e) { document.removeEventListener(e, play, true); }); }
+  function play() {
+    if (vid && !vid.paused) return;
+    var p = song.play();
+    if (p && p.then) p.then(unhook, function () {});
+  }
+  evs.forEach(function (e) { document.addEventListener(e, play, true); });
+  play();
+  $("open").addEventListener("click", function () { go(1); });
+  if (vid) {
+    vid.addEventListener("play", function () { resume = !song.paused; song.pause(); });
+    vid.addEventListener("pause", function () { if (resume) { resume = false; play(); } });
+    vid.addEventListener("ended", function () { if (resume) { resume = false; play(); } });
+  }
+})();
+</script>
+
+</body>
+</html>
